@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import type { Models } from 'api/models'
 import { getModels } from 'api/models'
 import { Button } from 'components/ui/button'
 import {
@@ -34,6 +35,7 @@ import { cn } from 'lib/utils'
 import { ImageIcon } from 'lucide-react'
 import type { ChangeEvent } from 'react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import {
 	darkModeAtom,
@@ -44,6 +46,11 @@ import {
 	temperatureAtom
 } from 'state'
 import { Textarea } from './ui/textarea'
+
+function modelLabel(models: Models | undefined, model: string) {
+	const id = model.split('/').slice(1).join('/')
+	return models?.litellm.find(m => m.id === id)?.name
+}
 
 function slugToNiceName(slug?: string, float = true) {
 	if (slug) {
@@ -76,6 +83,7 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 		queryKey: ['models'],
 		queryFn: getModels
 	})
+	const { t } = useTranslation()
 	const [language, setLanguage] = useState(i18n.language)
 	const [searchParams] = useSearchParams()
 	const [model, setModel] = useAtom(modelAtom)
@@ -142,27 +150,29 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 				</DialogTrigger>
 
 				<HoverCardContent className='border text-sm'>
-					<h2 className='font-bold'>Settings</h2>
+					<h2 className='font-bold'>{t('Settings')}</h2>
 					<p className='flex'>
-						<span className='font-semibold'>Model:</span>{' '}
-						{slugToNiceName(model.split('/').at(-1), false)}
+						<span className='font-semibold'>{t('Model:')}</span>{' '}
+						{modelLabel(data, model) ??
+							slugToNiceName(model.split('/').at(-1), false)}
 					</p>
 					<p>
-						<span className='font-semibold'>Temperature:</span> {temperature}
+						<span className='font-semibold'>{t('Temperature:')}</span>{' '}
+						{temperature}
 					</p>
 				</HoverCardContent>
 			</HoverCard>
 			<DialogContent className='max-w-3xl'>
 				<DialogHeader>
-					<DialogTitle>Settings</DialogTitle>
+					<DialogTitle>{t('Settings')}</DialogTitle>
 					<DialogDescription>
-						Choose a different model, adjust settings, or logout
+						{t('Choose a different model, adjust settings, or logout')}
 					</DialogDescription>
 				</DialogHeader>
 				<div className='grid gap-4 py-4'>
 					<div className='grid grid-cols-8 items-center gap-4'>
 						<Label className='col-span-2 text-right' htmlFor='model'>
-							Model
+							{t('Model')}
 						</Label>
 						<Select
 							value={model}
@@ -172,13 +182,13 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 							}}
 						>
 							<SelectTrigger className='min-w-[200px]'>
-								<SelectValue placeholder='Switch models' />
+								<SelectValue placeholder={t('Switch models')} />
 							</SelectTrigger>
 							{isPending ? (
-								<SelectContent>Loading...</SelectContent>
+								<SelectContent>{t('Loading...')}</SelectContent>
 							) : undefined}
 							{isError ? (
-								<SelectContent>Error, see console...</SelectContent>
+								<SelectContent>{t('Error, see console...')}</SelectContent>
 							) : undefined}
 							{data ? (
 								<SelectContent>
@@ -217,10 +227,10 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 									)}
 									{data.litellm.length > 0 && (
 										<SelectGroup>
-											<SelectLabel>LiteLLM</SelectLabel>
+											<SelectLabel>{t('Model')}</SelectLabel>
 											{data.litellm.map(m => (
 												<SelectItem key={m.id} value={`litellm/${m.id}`}>
-													{slugToNiceName(m.id)}
+													{m.name ?? slugToNiceName(m.id)}
 												</SelectItem>
 											))}
 										</SelectGroup>
@@ -241,7 +251,7 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 					</div>
 					<div className='grid grid-cols-8 items-center gap-4'>
 						<Label className='col-span-2 text-right' htmlFor='vision'>
-							Supports Vision
+							{t('Supports Vision')}
 						</Label>
 						<Switch
 							className='-zoom-1 col-span-1'
@@ -256,8 +266,9 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 							onCheckedChange={checked => setModelSupportsImages(checked)}
 						/>
 						<div className='-ml-15 col-span-5 text-xs'>
-							We attempt to detect if the model has vision capabilities. You can
-							override this if you&apos;re sure it does.
+							{t(
+								'We attempt to detect if the model has vision capabilities. You can override this if you\u2019re sure it does.'
+							)}
 							{model === 'gpt-3.5-turbo' && (
 								<span className='italic'>
 									{' '}
@@ -269,7 +280,7 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 					</div>
 					<div className='grid grid-cols-8 items-center gap-4'>
 						<Label className='col-span-2 text-right' htmlFor='prompt'>
-							System Prompt
+							{t('System Prompt')}
 						</Label>
 						<Textarea
 							className='col-span-6 whitespace-nowrap'
@@ -283,7 +294,7 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 					</div>
 					<div className='grid grid-cols-8 items-center gap-4'>
 						<Label className='col-span-2 text-right' htmlFor='temperature'>
-							Temperature
+							{t('Temperature')}
 						</Label>
 						<Slider
 							min={0}
@@ -298,7 +309,7 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 					</div>
 					<div className='grid grid-cols-8 items-center gap-4'>
 						<Label className='col-span-2 text-right' htmlFor='dark-mode'>
-							UI Mode
+							{t('UI Mode')}
 						</Label>
 						<Select
 							value={darkMode}
@@ -308,18 +319,18 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 							}}
 						>
 							<SelectTrigger className='min-w-[200px]'>
-								<SelectValue placeholder='Change mode' />
+								<SelectValue placeholder={t('Change mode')} />
 							</SelectTrigger>
 							<SelectContent>
-								<SelectItem value='system'>System</SelectItem>
-								<SelectItem value='dark'>Dark</SelectItem>
-								<SelectItem value='light'>Light</SelectItem>
+								<SelectItem value='system'>{t('System')}</SelectItem>
+								<SelectItem value='dark'>{t('Dark')}</SelectItem>
+								<SelectItem value='light'>{t('Light')}</SelectItem>
 							</SelectContent>
 						</Select>
 					</div>
 					<div className='grid grid-cols-8 items-center gap-4'>
 						<Label className='col-span-2 text-right' htmlFor='language'>
-							Language
+							{t('Language')}
 						</Label>
 						<Select
 							value={language}
@@ -332,9 +343,10 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 							}}
 						>
 							<SelectTrigger className='min-w-[200px]'>
-								<SelectValue placeholder='Select Language' />
+								<SelectValue placeholder={t('Select Language')} />
 							</SelectTrigger>
 							<SelectContent>
+								<SelectItem value='zh-TW'>繁體中文</SelectItem>
 								<SelectItem value='en'>English</SelectItem>
 								<SelectItem value='ja'>Japanese</SelectItem>
 								<SelectItem value='kr'>Korean</SelectItem>
@@ -343,19 +355,9 @@ export default function Settings({ trigger }: { trigger: JSX.Element }) {
 					</div>
 					<div className='mt-3 grid grid-cols-4 items-center gap-4'>
 						<div className='col-start-4 flex justify-end'>
-							<Button
-								variant='secondary'
-								onClick={() => {
-									fetch('/v1/session', { method: 'DELETE' })
-										.then(() => document.location.reload())
-										.catch((error_: unknown) => console.error(error_))
-								}}
-							>
-								Logout
-							</Button>
 							<DialogClose asChild>
 								<Button type='button' className='ml-2'>
-									Update
+									{t('Update')}
 								</Button>
 							</DialogClose>
 						</div>

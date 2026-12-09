@@ -8,6 +8,7 @@ import {
 } from 'components/ui/dropdown-menu'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { cn } from 'lib/utils'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import {
 	historyAtomFamily,
@@ -28,6 +29,7 @@ export default function HistoryItem({
 }) {
 	const item = useAtomValue(historyAtomFamily({ id }))
 	const navigate = useNavigate()
+	const { t } = useTranslation()
 	const setHistoryIds = useSetAtom(historyIdsAtom)
 	const setSidebarState = useSetAtom(historySidebarStateAtom)
 	// Border-[1px] border-b-zinc-500
@@ -35,7 +37,7 @@ export default function HistoryItem({
 		<>
 			{Boolean(label) && (
 				<div className='mb-2 w-full text-xs'>
-					<h3>{label}</h3>
+					<h3>{t(label ?? '')}</h3>
 				</div>
 			)}
 			<div
@@ -75,7 +77,7 @@ export default function HistoryItem({
 							</Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent>
-							<DropdownMenuItem>Copy</DropdownMenuItem>
+							<DropdownMenuItem>{t('Copy')}</DropdownMenuItem>
 							<DropdownMenuItem
 								onClick={() => {
 									setHistoryIds(prev => prev.filter(prevId => prevId !== id))
@@ -85,7 +87,7 @@ export default function HistoryItem({
 									navigate('/ai/new')
 								}}
 							>
-								Delete
+								{t('Delete')}
 							</DropdownMenuItem>
 						</DropdownMenuContent>
 					</DropdownMenu>

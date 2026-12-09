@@ -39,6 +39,7 @@ from .db.models import User, Usage, Vote, Component
 from .util import storage
 from .util import get_git_user_email
 from . import config
+from . import company
 from pydantic import ValidationError
 from multiprocessing import Queue
 from openai import AsyncOpenAI, APIStatusError, AsyncStream
@@ -109,7 +110,41 @@ app.add_middleware(
     "/chat/completions",
     tags=["openui/chat"],
 )
-async def chat_completions(
+async def chat_completions(request: Request):
+    """公司版關卡：供應商白名單、依使用者限頻、同時生成數上限，通過才交給上游流程。"""
+    if request.session.get("user_id") is None:
+        raise HTTPException(status_code=401, detail="Login required to use OpenUI")
+    data = await request.json()
+    if not company.provider_allowed(str(data.get("model", ""))):
+        raise HTTPException(status_code=403, detail="此模型未開放使用")
+    retry_after = company.rate_limiter.check(company.client_key(request))
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=429,
+            detail=f"使用太頻繁了，請 {retry_after} 秒後再試。",
+            headers={"Retry-After": str(retry_after)},
+        )
+    if not company.concurrency_gate.try_acquire():
+        raise HTTPException(
+            status_code=429,
+            detail="目前生成的人比較多，請稍候再試。",
+            headers={"Retry-After": "30"},
+        )
+    try:
+        response = await upstream_chat_completions(request)
+    except BaseException:
+        company.concurrency_gate.release()
+        raise
+    if isinstance(response, StreamingResponse):
+        response.body_iterator = company.concurrency_gate.guard(
+            response.body_iterator
+        )
+    else:
+        company.concurrency_gate.release()
+    return response
+
+
+async def upstream_chat_completions(
     request: Request,
     # chat_request: CompletionCreateParams,  # TODO: lots' fo weirdness here, just using raw json
     # ctx: Any = Depends(weave_context),
@@ -128,7 +163,7 @@ async def chat_completions(
         data = await request.json()  # chat_request.model_dump(exclude_unset=True)
         input_tokens = count_tokens(data["messages"])
         # TODO: we always assume 4096 max tokens (random fudge factor here)
-        data["max_tokens"] = 4096 - input_tokens - 20
+        data["max_tokens"] = company.output_token_budget(input_tokens)
         # TODO: refactor all these blocks into one once Ollama supports vision
         # OpenAI Models
         if data.get("model").startswith("gpt"):
@@ -286,6 +321,7 @@ async def http_exception_hander(request: Request, exc: HTTPException):
         content=jsonable_encoder(
             {"error": {"code": "api_error", "message": exc.detail}}
         ),
+        headers=exc.headers,
     )
 
 
@@ -429,11 +465,14 @@ async def get_litellm_models():
 
 @router.get("/v1/models", tags="openui/models")
 async def models():
+    async def disabled():
+        return []
+
     tasks = [
-        get_openai_models(),
-        get_groq_models(),
-        get_ollama_models(),
-        get_litellm_models(),
+        get_openai_models() if company.provider_allowed("gpt") else disabled(),
+        get_groq_models() if company.provider_allowed("groq/") else disabled(),
+        get_ollama_models() if company.provider_allowed("ollama/") else disabled(),
+        get_litellm_models() if company.provider_allowed("litellm/") else disabled(),
     ]
     openai_models, groq_models, ollama_models, litellm_models = await asyncio.gather(
         *tasks
@@ -443,7 +482,10 @@ async def models():
             "openai": openai_models,
             "groq": groq_models,
             "ollama": ollama_models,
-            "litellm": litellm_models,
+            "litellm": [
+                {**m.model_dump(), "name": company.MODEL_LABELS.get(m.id)}
+                for m in litellm_models
+            ],
         }
     }
 
@@ -456,27 +498,38 @@ async def get_session(
     request: Request,
 ):
     session_id = request.session.get("session_id")
+    forwarded = company.forwarded_user(request)
+    if session_id is not None and forwarded is not None:
+        current = session_store.get(session_id)
+        if current is None or current.username != forwarded:
+            request.session.clear()
+            session_id = None
     if session_id is None:
         if config.ENV == config.Env.LOCAL:
             # Give local users a session automatically
             session_id = session_store.generate_session_id()
             request.session["session_id"] = session_id
             user_id = uuid.uuid4()
+            username = forwarded or getpass.getuser()
             try:
-                user = User.get_or_none(User.username == getpass.getuser())
+                user = User.get_or_none(User.username == username)
                 if user is None:
                     user = User.create(
-                        username=getpass.getuser(),
+                        username=username,
                         created_at=datetime.now(),
                         id=user_id.bytes,
                     )
                 else:
                     user_id = user.id
             except IntegrityError:
-                user = User.get(User.username == getpass.getuser())
+                user = User.get(User.username == username)
                 user_id = user.id
             if user.email is None:
-                user.email = get_git_user_email()
+                user.email = (
+                    company.forwarded_email(request)
+                    if forwarded
+                    else get_git_user_email()
+                )
                 user.save()
             request.session["user_id"] = str(user_id)
             session_store.write(
@@ -545,6 +598,16 @@ async def render_audio(name):
     return FileResponse(
         Path(__file__).parent / "assets" / "funky.mp3", media_type="audio/mpeg"
     )
+
+
+@app.middleware("http")
+async def block_disabled_routes(request: Request, call_next):
+    if company.route_disabled(request.url.path):
+        return JSONResponse(
+            status_code=404,
+            content={"error": {"code": "disabled", "message": "此功能未開放"}},
+        )
+    return await call_next(request)
 
 
 app.include_router(router)

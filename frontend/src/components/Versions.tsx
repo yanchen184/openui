@@ -1,6 +1,7 @@
 import { Cross1Icon } from '@radix-ui/react-icons'
 import { useAtom, useSetAtom } from 'jotai'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { ItemWrapper, historyAtomFamily, historySidebarStateAtom } from 'state'
 import VersionPreview from './VersionPreview'
@@ -8,6 +9,7 @@ import { Button } from './ui/button'
 
 export default function Versions() {
 	const params = useParams()
+	const { t } = useTranslation()
 	const id = params.id ?? 'new'
 	const setHistoryState = useSetAtom(historySidebarStateAtom)
 	const [rawItem, setRawItem] = useAtom(historyAtomFamily({ id }))
@@ -19,7 +21,7 @@ export default function Versions() {
 	return (
 		<div className='flex h-[calc(100vh-4em)] flex-none flex-col border-l'>
 			<div className='flex items-center justify-between border-b p-4'>
-				<h2 className='text-xl font-semibold'>Version History</h2>
+				<h2 className='text-xl font-semibold'>{t('Version History')}</h2>
 				<Button
 					variant='ghost'
 					className='hover:bg-transparent'

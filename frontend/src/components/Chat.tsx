@@ -36,7 +36,6 @@ import {
 	uiThemeAtom
 } from 'state'
 import { CurrentUIProvider } from './CurrentUiContext'
-import ShareDialog from './ShareDialog'
 import { Button } from './ui/button'
 
 export default function Chat({ isShared = false }: { isShared: boolean }) {
@@ -247,7 +246,7 @@ export default function Chat({ isShared = false }: { isShared: boolean }) {
 											</span>
 										</div>
 										<span className='my-auto ml-2 hidden h-4 flex-shrink-0 rounded-sm bg-muted px-2 text-xs text-zinc-500 brightness-[.95] md:block'>
-											Version {item.version(versionIdx)}
+											{t('Version')} {item.version(versionIdx)}
 										</span>
 									</HoverCardTrigger>
 									<HoverCardContent className='ml-36 w-[1000px] max-w-[calc(70vw)] rounded-[20px]'>
@@ -269,7 +268,6 @@ export default function Chat({ isShared = false }: { isShared: boolean }) {
 								</HoverCard>
 							</div>
 							<div className='flex justify-end'>
-								{!isShared && <ShareDialog />}
 								<Tooltip>
 									<TooltipTrigger asChild>
 										<Button
@@ -293,7 +291,7 @@ export default function Chat({ isShared = false }: { isShared: boolean }) {
 										</Button>
 									</TooltipTrigger>
 									<TooltipContent side='bottom'>
-										Download the HTML
+										{t('Download the HTML')}
 									</TooltipContent>
 								</Tooltip>
 								<Tooltip>
@@ -311,7 +309,7 @@ export default function Chat({ isShared = false }: { isShared: boolean }) {
 										</Button>
 									</TooltipTrigger>
 									<TooltipContent side='bottom'>
-										Toggle version history
+										{t('Toggle version history')}
 									</TooltipContent>
 								</Tooltip>
 							</div>

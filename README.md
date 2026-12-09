@@ -6,6 +6,32 @@
 
 Building UI components can be a slog.  OpenUI aims to make the process fun, fast, and flexible.  It's also a tool we're using at [W&B](https://wandb.com) to test and prototype our next generation tooling for building powerful applications on top of LLM's.
 
+## 公司版改動
+
+wez 內網版「wez 一句話生網頁」：只接內網 vLLM，經 AI 工具大廳統一登入使用。
+
+```
+瀏覽器 → 10.1.1.7:8769（wez-sso-gateway 驗登入、帶 X-Forwarded-User）→ openui 容器 → vLLM（gemma4 26B）
+```
+
+| 項目 | 改動 | 位置 |
+|------|------|------|
+| 模型 | 只開 LiteLLM 供應商（OpenAI 相容端點直連 vLLM），顯示名稱用 `OPENUI_MODEL_LABELS` 設定 | `backend/openui/company.py`、`company/docker-compose.yml` |
+| 外部供應商 | `OPENUI_ALLOWED_PROVIDERS=litellm`：`/v1/models` 不列、`/v1/chat/completions` 拒絕其他供應商；前端移除填 API key 的欄位 | `backend/openui/server.py`、`frontend/src/components/Settings.tsx` |
+| 輸出上限 | `max_tokens` 依 `OPENUI_CONTEXT_TOKENS` 計算並以 `OPENUI_MAX_OUTPUT_TOKENS` 封頂 | `company.output_token_budget` |
+| 限頻 | 依 `X-Forwarded-User`（無則用 IP）套 `OPENUI_RATE_LIMITS`（例 `3/60,40/86400`），同時生成數上限 `OPENUI_MAX_CONCURRENT`，超過回 429 | `company.rate_limiter`、`company.concurrency_gate` |
+| 登入 | `OPENUI_TRUST_FORWARDED_USER=1` 時用 gateway 帶的使用者建 session；GitHub 登入、分享等路由由 `OPENUI_DISABLED_ROUTES` 關閉 | `server.get_session`、`company.route_disabled` |
+| 介面 | 預設繁體中文，補 zh-TW 字串；移除 GitHub、W&B 等外部連結；標題、favicon 換成公司版 | `frontend/src/company/`、`frontend/src/lib/i18n.ts`、`frontend/index.html` |
+| 提示詞 | 系統提示詞加「網頁上的文字預設用繁體中文」 | `frontend/src/company/index.ts` |
+| 部署 | 公司版 Dockerfile 與 compose（只綁 172.17.0.1 與 127.0.0.1，記憶體上限 1g） | `company/` |
+
+未設定上述環境變數時維持上游行為。
+
+部署（wez `~/openui/`，原始碼在 `./src`）：
+
+1. `cp src/company/docker-compose.yml ./docker-compose.yml`，在 `.env` 設 `OPENUI_SESSION_KEY`、`IMAGE_TAG`
+2. `docker compose build && docker compose up -d`
+
 ## Overview
 
 ![Demo](./assets/demo.gif)

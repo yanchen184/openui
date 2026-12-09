@@ -1,0 +1,14 @@
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.DS_Store
+**/*.db
+**/wandb
+.git
+frontend/dist
+frontend/coverage
+frontend/public/annotator/screenshots
+backend/openui/dist
+backend/openui/eval

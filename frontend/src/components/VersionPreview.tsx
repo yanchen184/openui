@@ -1,3 +1,4 @@
+import { annotatorOrigin } from 'company'
 import { TrashIcon } from '@radix-ui/react-icons'
 import { useVersion } from 'hooks'
 import { useAtomValue } from 'jotai'
@@ -24,9 +25,7 @@ export default function VersionPreview({
 	item: ItemWrapper
 	versionIdx: number
 }) {
-	const iframeSrc = /127.0.0.1|localhost/.test(document.location.hostname)
-		? 'http://localhost:7878'
-		: 'https://wandb.github.io'
+	const iframeSrc = annotatorOrigin()
 	const iframeRef = useRef<HTMLIFrameElement | null>(null)
 	const [isFrameReady, setIsFrameReady] = useState(false)
 	const isVisible = useAtomValue(historySidebarStateAtom) === 'versions'

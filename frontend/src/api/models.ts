@@ -5,7 +5,7 @@ export interface Models {
 	openai: string[]
 	groq: Model[]
 	ollama: ModelResponse[]
-	litellm: Model[]
+	litellm: (Model & { name?: string | null })[]
 }
 
 export async function getModels(): Promise<Models> {
