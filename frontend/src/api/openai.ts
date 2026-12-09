@@ -1,4 +1,4 @@
-import { PROMPT_SUFFIX } from 'company'
+import { FRONTMATTER_SUFFIX, PROMPT_SUFFIX } from 'company'
 import { OpenAI } from 'openai'
 
 function host() {
@@ -95,7 +95,7 @@ name: Fancy Button
 emoji: 🎉
 ---
 
-<button class="bg-blue-500 text-white p-2 rounded-lg">Click me</button>\n\n`
+<button class="bg-blue-500 text-white p-2 rounded-lg">Click me</button>\n\n${FRONTMATTER_SUFFIX}`
 	}
 	const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
 		{
