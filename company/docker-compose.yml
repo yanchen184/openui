@@ -30,7 +30,7 @@ services:
       OPENUI_MAX_OUTPUT_TOKENS: "8192"
       OPENUI_RATE_LIMITS: 3/60,40/86400
       OPENUI_MAX_CONCURRENT: "2"
-      OPENUI_TRUST_FORWARDED_USER: "1"
+      OPENUI_GATEWAY_SECRET: ${OPENUI_GATEWAY_SECRET:?請在 .env 設定 OPENUI_GATEWAY_SECRET}
       OPENUI_DISABLED_ROUTES: /v1/login,/v1/callback,/v1/share,/v1/register,/v1/auth
       WANDB_MODE: disabled
 

@@ -3,6 +3,7 @@
 全部由環境變數控制；沒設時維持上游行為。
 """
 
+import hmac
 import json
 import os
 import time
@@ -48,7 +49,8 @@ MAX_OUTPUT_TOKENS = int(os.getenv("OPENUI_MAX_OUTPUT_TOKENS", "0"))
 CONTEXT_TOKENS = int(os.getenv("OPENUI_CONTEXT_TOKENS", "4096"))
 RATE_LIMITS = _parse_limits(os.getenv("OPENUI_RATE_LIMITS"))
 MAX_CONCURRENT = int(os.getenv("OPENUI_MAX_CONCURRENT", "0"))
-TRUST_FORWARDED_USER = os.getenv("OPENUI_TRUST_FORWARDED_USER", "") == "1"
+# gateway 每個請求都帶 X-Gateway-Secret；比對相符才信任它帶的身分與 IP header。
+GATEWAY_SECRET = os.getenv("OPENUI_GATEWAY_SECRET", "")
 DISABLED_ROUTES = tuple(
     p.strip() for p in os.getenv("OPENUI_DISABLED_ROUTES", "").split(",") if p.strip()
 )
@@ -86,18 +88,26 @@ def route_disabled(path: str, disabled: Optional[Tuple[str, ...]] = None) -> boo
     return any(path == p or path.startswith(p.rstrip("/") + "/") for p in prefixes)
 
 
-def forwarded_user(request: Request) -> Optional[str]:
-    if not TRUST_FORWARDED_USER:
+def from_gateway(request: Request) -> bool:
+    if not GATEWAY_SECRET:
+        return False
+    given = request.headers.get("x-gateway-secret", "")
+    return hmac.compare_digest(given.encode(), GATEWAY_SECRET.encode())
+
+
+def _gateway_header(request: Request, name: str) -> Optional[str]:
+    if not from_gateway(request):
         return None
-    user = request.headers.get("x-forwarded-user", "").strip()
-    return user or None
+    value = request.headers.get(name, "").strip()
+    return value or None
+
+
+def forwarded_user(request: Request) -> Optional[str]:
+    return _gateway_header(request, "x-forwarded-user")
 
 
 def forwarded_email(request: Request) -> Optional[str]:
-    if not TRUST_FORWARDED_USER:
-        return None
-    email = request.headers.get("x-forwarded-email", "").strip()
-    return email or None
+    return _gateway_header(request, "x-forwarded-email")
 
 
 def client_key(request: Request) -> str:
@@ -105,7 +115,7 @@ def client_key(request: Request) -> str:
     user = forwarded_user(request)
     if user:
         return f"user:{user}"
-    ip = request.headers.get("x-real-ip") if TRUST_FORWARDED_USER else None
+    ip = _gateway_header(request, "x-real-ip")
     if not ip and request.client:
         ip = request.client.host
     return f"ip:{ip or 'unknown'}"

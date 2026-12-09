@@ -70,19 +70,52 @@ def test_route_disabled():
     assert not company.route_disabled("/v1/session", disabled)
 
 
-def test_forwarded_user_requires_trust(monkeypatch):
-    req = fake_request({"X-Forwarded-User": "alice", "X-Real-IP": "10.1.1.9"})
-    monkeypatch.setattr(company, "TRUST_FORWARDED_USER", False)
+SECRET = "s3cret-from-gateway"
+
+
+def test_forwarded_headers_ignored_without_secret_config(monkeypatch):
+    monkeypatch.setattr(company, "GATEWAY_SECRET", "")
+    req = fake_request(
+        {"X-Forwarded-User": "alice", "X-Real-IP": "10.1.1.9", "X-Gateway-Secret": ""}
+    )
     assert company.forwarded_user(req) is None
     assert company.client_key(req) == "ip:10.0.0.5"
-    monkeypatch.setattr(company, "TRUST_FORWARDED_USER", True)
+
+
+def test_forged_forwarded_user_without_secret_header(monkeypatch):
+    monkeypatch.setattr(company, "GATEWAY_SECRET", SECRET)
+    req = fake_request({"X-Forwarded-User": "alice", "X-Real-IP": "10.1.1.9"})
+    assert company.forwarded_user(req) is None
+    assert company.forwarded_email(req) is None
+    assert company.client_key(req) == "ip:10.0.0.5"
+
+
+def test_forged_forwarded_user_with_wrong_secret(monkeypatch):
+    monkeypatch.setattr(company, "GATEWAY_SECRET", SECRET)
+    req = fake_request(
+        {"X-Forwarded-User": "alice", "X-Gateway-Secret": "guess", "X-Real-IP": "1.2.3.4"}
+    )
+    assert company.forwarded_user(req) is None
+    assert company.client_key(req) == "ip:10.0.0.5"
+
+
+def test_forwarded_user_trusted_with_gateway_secret(monkeypatch):
+    monkeypatch.setattr(company, "GATEWAY_SECRET", SECRET)
+    req = fake_request(
+        {
+            "X-Forwarded-User": "alice",
+            "X-Forwarded-Email": "alice@example.com",
+            "X-Gateway-Secret": SECRET,
+        }
+    )
     assert company.forwarded_user(req) == "alice"
+    assert company.forwarded_email(req) == "alice@example.com"
     assert company.client_key(req) == "user:alice"
 
 
 def test_client_key_falls_back_to_real_ip(monkeypatch):
-    monkeypatch.setattr(company, "TRUST_FORWARDED_USER", True)
-    req = fake_request({"X-Real-IP": "10.1.1.9"})
+    monkeypatch.setattr(company, "GATEWAY_SECRET", SECRET)
+    req = fake_request({"X-Real-IP": "10.1.1.9", "X-Gateway-Secret": SECRET})
     assert company.client_key(req) == "ip:10.1.1.9"
 
 
