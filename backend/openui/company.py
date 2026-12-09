@@ -7,9 +7,10 @@ import json
 import os
 import time
 from collections import defaultdict, deque
-from typing import AsyncIterator, Deque, Dict, List, Optional, Tuple
+from typing import Callable, Deque, Dict, List, Optional, Tuple
 
 from fastapi import Request
+from starlette.responses import Response
 
 ALL_PROVIDERS = ("openai", "groq", "ollama", "litellm", "dummy")
 
@@ -156,13 +157,35 @@ class ConcurrencyGate:
         if self.limit > 0 and self.active > 0:
             self.active -= 1
 
-    async def guard(self, stream: AsyncIterator[str]) -> AsyncIterator[str]:
-        """串流結束（含中斷、錯誤）才釋放名額。"""
+
+class _ReleaseAfter:
+    """包住 ASGI response：不論送出成功、送到一半斷線或還沒開始就失敗，都只釋放一次。"""
+
+    def __init__(self, response: Response, release: Callable[[], None]):
+        self._response = response
+        self._release = release
+        self._released = False
+
+    def __getattr__(self, name: str):
+        return getattr(self._response, name)
+
+    async def __call__(self, scope, receive, send) -> None:
         try:
-            async for chunk in stream:
-                yield chunk
+            await self._response(scope, receive, send)
         finally:
-            self.release()
+            body = getattr(self._response, "body_iterator", None)
+            aclose = getattr(body, "aclose", None)
+            try:
+                if aclose is not None:
+                    await aclose()
+            finally:
+                if not self._released:
+                    self._released = True
+                    self._release()
+
+
+def release_after(response: Response, release: Callable[[], None]) -> Response:
+    return _ReleaseAfter(response, release)  # type: ignore[return-value]
 
 
 rate_limiter = RateLimiter(RATE_LIMITS)

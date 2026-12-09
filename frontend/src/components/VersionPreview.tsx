@@ -72,7 +72,7 @@ export default function VersionPreview({
 	useEffect(() => {
 		const listener = (event: MessageEvent<IFrameEvent>) => {
 			// Only listen to events from our iframe
-			if (event.origin !== iframeSrc) return
+			if (event.source !== iframeRef.current?.contentWindow) return
 			if (event.data.id !== id) return
 			if (event.data.action === 'ready') {
 				setIsFrameReady(true)
@@ -140,7 +140,7 @@ export default function VersionPreview({
 							transform: `scale(${(DW / W).toFixed(2)})`
 						}}
 						title='Version Preview'
-						sandbox='allow-same-origin allow-scripts'
+						sandbox='allow-scripts'
 						ref={iframeRef}
 					/>
 				</div>

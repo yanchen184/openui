@@ -135,13 +135,7 @@ async def chat_completions(request: Request):
     except BaseException:
         company.concurrency_gate.release()
         raise
-    if isinstance(response, StreamingResponse):
-        response.body_iterator = company.concurrency_gate.guard(
-            response.body_iterator
-        )
-    else:
-        company.concurrency_gate.release()
-    return response
+    return company.release_after(response, company.concurrency_gate.release)
 
 
 async def upstream_chat_completions(
@@ -646,10 +640,13 @@ def spa(full_path: str):
 
 
 base_url = "https://api.wandb.ai"
+
+
 def check_wandb_auth():
     global base_url
     try:
         from wandb.cli.cli import _get_cling_api
+
         api = _get_cling_api()
         base_url = api.settings("base_url")
     except:
@@ -666,6 +663,7 @@ def check_wandb_auth():
 wandb_enabled = check_wandb_auth()
 if wandb_enabled:
     logger.info(f"WANDB_API_KEY found, enabling wandb for {base_url}")
+
 
 class Server(uvicorn.Server):
     # TODO: this still isn't working for some reason, can't ctrl-c when not in dev mode

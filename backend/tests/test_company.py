@@ -105,25 +105,66 @@ def test_rate_limiter_disabled():
     assert all(limiter.check("u") is None for _ in range(100))
 
 
-def test_concurrency_gate_releases_after_stream():
+def _run_gated(gate, fail_on=None):
+    from starlette.requests import ClientDisconnect
+    from starlette.responses import StreamingResponse
+
+    async def stream():
+        yield "chunk"
+
+    inner = StreamingResponse(stream())
+    response = company.release_after(inner, gate.release)
+
+    async def send(message):
+        if message["type"] == fail_on:
+            raise OSError("client disconnected")
+
+    async def receive():
+        return {"type": "http.disconnect"}
+
+    async def run():
+        try:
+            await response(
+                {"type": "http", "asgi": {"spec_version": "2.4"}}, receive, send
+            )
+        except (OSError, ClientDisconnect):
+            pass
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("fail_on", [None, "http.response.start", "http.response.body"])
+def test_release_after_frees_slot_however_response_ends(fail_on):
     gate = company.ConcurrencyGate(1)
     assert gate.try_acquire()
     assert not gate.try_acquire()
-
-    async def stream():
-        yield "a"
-        raise RuntimeError("boom")
-
-    async def consume():
-        out = []
-        with pytest.raises(RuntimeError):
-            async for chunk in gate.guard(stream()):
-                out.append(chunk)
-        return out
-
-    assert asyncio.run(consume()) == ["a"]
+    _run_gated(gate, fail_on)
     assert gate.active == 0
     assert gate.try_acquire()
+
+
+def test_release_after_releases_once():
+    from starlette.responses import Response
+
+    gate = company.ConcurrencyGate(2)
+    assert gate.try_acquire()
+    assert gate.try_acquire()
+    released = []
+    response = company.release_after(
+        Response("x"),
+        lambda: released.append(1),
+    )
+
+    async def send(message):
+        pass
+
+    async def receive():
+        return {"type": "http.disconnect"}
+
+    scope = {"type": "http", "asgi": {"spec_version": "2.4"}}
+    asyncio.run(response(scope, receive, send))
+    asyncio.run(response(scope, receive, send))
+    assert released == [1]
 
 
 def test_concurrency_gate_unlimited():

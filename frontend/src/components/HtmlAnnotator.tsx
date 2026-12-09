@@ -279,7 +279,7 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 	useEffect(() => {
 		const listener = (event: MessageEvent<IFrameEvent>) => {
 			// Only listen to events from our iframe
-			if (event.origin !== iframeSrc) return
+			if (event.source !== iframeRef.current?.contentWindow) return
 			// TODO: allowing null ids for now
 			if (event.data.id && event.data.id !== iframeId) {
 				return
@@ -353,11 +353,10 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 					)}
 				>
 					<div className='code-responsive-wrapper relative h-[calc(100vh-315px)] w-full flex-none overflow-auto rounded-lg bg-background'>
-						{/* We allow-same-origin so the iframe can keep state */}
 						<iframe
 							title='HTML preview'
 							id={`version-${versionIdx}`}
-							sandbox='allow-same-origin allow-scripts allow-forms allow-popups allow-modals'
+							sandbox='allow-scripts allow-forms allow-popups allow-modals'
 							ref={iframeRef}
 							style={{
 								transform: `scale(${scale.toFixed(2)})`,
