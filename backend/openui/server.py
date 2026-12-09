@@ -580,9 +580,15 @@ async def render_svg(name, text: Optional[str] = None):
             <text x="50%" y="50%" font-size="{int(width * 0.9)}" text-anchor="middle" alignment-baseline="central">{escaped_emoji}</text>
         </svg>
         """
-        return Response(content=svg_content, media_type="image/svg+xml")
+        return Response(
+            content=svg_content,
+            media_type="image/svg+xml",
+            headers=company.PUBLIC_ASSET_HEADERS,
+        )
     return FileResponse(
-        Path(__file__).parent / "assets" / "question.svg", media_type="image/svg+xml"
+        Path(__file__).parent / "assets" / "question.svg",
+        media_type="image/svg+xml",
+        headers=company.PUBLIC_ASSET_HEADERS,
     )
 
 

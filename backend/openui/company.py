@@ -55,6 +55,9 @@ DISABLED_ROUTES = tuple(
     p.strip() for p in os.getenv("OPENUI_DISABLED_ROUTES", "").split(",") if p.strip()
 )
 
+# 預覽 iframe 沙箱沒有 allow-same-origin（origin 為 null），佔位圖示要允許跨來源載入。
+PUBLIC_ASSET_HEADERS = {"Access-Control-Allow-Origin": "*"}
+
 
 def provider_of(model: str) -> str:
     if model.startswith("gpt"):
@@ -168,8 +171,12 @@ class ConcurrencyGate:
             self.active -= 1
 
 
-class _ReleaseAfter:
-    """包住 ASGI response：不論送出成功、送到一半斷線或還沒開始就失敗，都只釋放一次。"""
+class _ReleaseAfter(Response):
+    """包住 ASGI response：不論送出成功、送到一半斷線或還沒開始就失敗，都只釋放一次。
+
+    繼承 Response，FastAPI 才會原樣交給 ASGI 而不是當成資料序列化；
+    不呼叫 super().__init__，其餘屬性都轉給被包住的 response。
+    """
 
     def __init__(self, response: Response, release: Callable[[], None]):
         self._response = response
@@ -195,7 +202,7 @@ class _ReleaseAfter:
 
 
 def release_after(response: Response, release: Callable[[], None]) -> Response:
-    return _ReleaseAfter(response, release)  # type: ignore[return-value]
+    return _ReleaseAfter(response, release)
 
 
 rate_limiter = RateLimiter(RATE_LIMITS)

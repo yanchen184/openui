@@ -77,3 +77,38 @@ def test_session_ignores_forged_forwarded_user():
     )
     assert forged.status_code == 200
     assert forged.json()["username"] != "mallory-target"
+
+
+def test_chat_streams_and_releases_slot(monkeypatch):
+    from starlette.responses import StreamingResponse
+
+    from openui import server
+
+    async def chunks():
+        yield b"data: hello\n\n"
+
+    async def fake_upstream(request):
+        return StreamingResponse(chunks(), media_type="text/event-stream")
+
+    gate = company.ConcurrencyGate(1)
+    monkeypatch.setattr(company, "concurrency_gate", gate)
+    monkeypatch.setattr(company, "rate_limiter", company.RateLimiter([]))
+    monkeypatch.setattr(server, "upstream_chat_completions", fake_upstream)
+    c = TestClient(app)
+    c.get("/v1/session", headers=gw("erin"))
+    response = c.post(
+        "/v1/chat/completions",
+        headers=gw("erin"),
+        json={"model": "litellm/x", "messages": [{"role": "user", "content": "hi"}]},
+    )
+    assert response.status_code == 200
+    assert response.text == "data: hello\n\n"
+    assert gate.active == 0
+
+
+def test_placeholder_icons_load_in_sandboxed_preview():
+    # 預覽 iframe 沒有 allow-same-origin，origin 是 null，圖示要允許跨來源。
+    for path in ("/openui/24x24.svg?text=%E2%AD%90", "/openui/24x24.svg"):
+        response = client.get(path, headers={"Origin": "null"})
+        assert response.status_code == 200, path
+        assert response.headers.get("access-control-allow-origin") == "*", path
