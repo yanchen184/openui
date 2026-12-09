@@ -64,11 +64,11 @@ export default defineConfig(({ mode }) => ({
 				navigateFallbackDenylist: [/\/openui\/.*/, /\/v1\/.*/]
 			},
 			manifest: {
-				name: 'OpenUI by Weights & Biases',
-				short_name: 'OpenUI',
+				name: 'wez 一句話生網頁',
+				short_name: '一句話生網頁',
 				display: 'standalone',
 				background_color: '#000000',
-				theme_color: '#15abbc',
+				theme_color: '#2463eb',
 				icons: [
 					{
 						src: '/android-chrome-192x192.png',

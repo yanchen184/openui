@@ -9,6 +9,7 @@ import Versions from 'components/Versions'
 import { useAtomValue } from 'jotai'
 import { cn } from 'lib/utils'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import { historyAtomFamily, historySidebarStateAtom } from 'state'
 
@@ -21,6 +22,7 @@ export default function LayoutWithSidebar({
 	const params = useParams()
 	const curItem = useAtomValue(historyAtomFamily({ id: params.id ?? 'new' }))
 	const sidebarState = useAtomValue(historySidebarStateAtom)
+	const { t } = useTranslation()
 
 	useEffect(() => {
 		if (params.id === undefined) {
@@ -32,7 +34,9 @@ export default function LayoutWithSidebar({
 		<div className='mobile-safe-container flex h-screen w-full flex-col'>
 			<Head
 				title={
-					curItem.name ? `${curItem.emoji} ${curItem.name}` : 'Create a new UI'
+					curItem.name
+						? `${curItem.emoji} ${curItem.name}`
+						: t('Create a new UI')
 				}
 			/>
 			<NavBar />

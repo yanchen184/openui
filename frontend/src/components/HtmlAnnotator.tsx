@@ -1,3 +1,5 @@
+import { annotatorOrigin } from 'company'
+import { useTranslation } from 'react-i18next'
 import { Button } from 'components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'components/ui/tooltip'
 import { useVersion } from 'hooks'
@@ -92,10 +94,8 @@ export interface IFrameEvent {
 export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 	const currentUI = useContext(CurrentUIContext)
 
-	// Only point to our local annotator in development / running locally otherwise use github pages
-	const iframeSrc = /127\.0\.0\.1|localhost/.test(document.location.hostname)
-		? `http://${document.location.hostname}:${document.location.port === '5173' ? '7878' : document.location.port}`
-		: 'https://wandb.github.io'
+	const iframeSrc = annotatorOrigin()
+	const { t } = useTranslation()
 	const iframeRef = useRef<HTMLIFrameElement | null>(null)
 	const annotatorRef = useRef<HTMLDivElement | null>(null)
 	const iframeId = useMemo(() => nanoid(8), [])
@@ -150,7 +150,7 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 
 	useEffect(() => {
 		if (isReady) {
-			const theme = themes.find(t => t.name === uiTheme) ?? themes[0]
+			const theme = themes.find(th => th.name === uiTheme) ?? themes[0]
 			iframeRef.current?.contentWindow?.postMessage(
 				{ action: 'theme', theme },
 				'*'
@@ -279,7 +279,7 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 	useEffect(() => {
 		const listener = (event: MessageEvent<IFrameEvent>) => {
 			// Only listen to events from our iframe
-			if (event.origin !== iframeSrc) return
+			if (event.source !== iframeRef.current?.contentWindow) return
 			// TODO: allowing null ids for now
 			if (event.data.id && event.data.id !== iframeId) {
 				return
@@ -353,11 +353,10 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 					)}
 				>
 					<div className='code-responsive-wrapper relative h-[calc(100vh-315px)] w-full flex-none overflow-auto rounded-lg bg-background'>
-						{/* We allow-same-origin so the iframe can keep state */}
 						<iframe
 							title='HTML preview'
 							id={`version-${versionIdx}`}
-							sandbox='allow-same-origin allow-scripts allow-forms allow-popups allow-modals'
+							sandbox='allow-scripts allow-forms allow-popups allow-modals'
 							ref={iframeRef}
 							style={{
 								transform: `scale(${scale.toFixed(2)})`,
@@ -400,7 +399,9 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 									<ThumbsUpIcon className='h-4 w-4' />
 								</Button>
 							</TooltipTrigger>
-							<TooltipContent>Click me if you like the UI</TooltipContent>
+							<TooltipContent>
+								{t('Click me if you like the UI')}
+							</TooltipContent>
 						</Tooltip>
 						<Tooltip>
 							<TooltipTrigger asChild>
@@ -415,7 +416,9 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 									<ThumbsDownIcon className='h-4 w-4' />
 								</Button>
 							</TooltipTrigger>
-							<TooltipContent>Click me if you dislike the UI</TooltipContent>
+							<TooltipContent>
+								{t('Click me if you dislike the UI')}
+							</TooltipContent>
 						</Tooltip>
 						<Popover open={popoverOpen}>
 							<PopoverTrigger asChild>
@@ -505,7 +508,7 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 										media === 'desktop' && 'text-primary'
 									)}
 								>
-									<span className='sr-only'>Toggle desktop view</span>
+									<span className='sr-only'>{t('Toggle desktop view')}</span>
 									<svg
 										className='inline-block h-3.5 w-3.5'
 										aria-hidden='true'
@@ -523,7 +526,7 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 									</svg>
 								</Button>
 							</TooltipTrigger>
-							<TooltipContent>Toggle desktop view</TooltipContent>
+							<TooltipContent>{t('Toggle desktop view')}</TooltipContent>
 						</Tooltip>
 
 						<Tooltip>
@@ -537,7 +540,7 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 										media === 'tablet' && 'text-primary'
 									)}
 								>
-									<span className='sr-only'>Toggle tablet view</span>
+									<span className='sr-only'>{t('Toggle tablet view')}</span>
 									<svg
 										className='inline-block h-3.5 w-3.5'
 										aria-hidden='true'
@@ -555,7 +558,7 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 									</svg>
 								</Button>
 							</TooltipTrigger>
-							<TooltipContent>Toggle tablet view</TooltipContent>
+							<TooltipContent>{t('Toggle tablet view')}</TooltipContent>
 						</Tooltip>
 
 						<Tooltip>
@@ -569,7 +572,7 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 										media === 'mobile' && 'text-primary'
 									)}
 								>
-									<span className='sr-only'>Toggle mobile view</span>
+									<span className='sr-only'>{t('Toggle mobile view')}</span>
 									<svg
 										className='inline-block h-3.5 w-3.5'
 										aria-hidden='true'
@@ -587,7 +590,7 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 									</svg>
 								</Button>
 							</TooltipTrigger>
-							<TooltipContent>Toggle mobile view</TooltipContent>
+							<TooltipContent>{t('Toggle mobile view')}</TooltipContent>
 						</Tooltip>
 					</div>
 
@@ -610,7 +613,7 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 									>
 										<PaintbrushIcon strokeWidth={1} className='h-4 w-4' />
 									</span>
-									<span className='sr-only'>Change theme</span>
+									<span className='sr-only'>{t('Change theme')}</span>
 								</Button>
 							</PopoverTrigger>
 							<PopoverContent side='top' className='w-96'>
@@ -744,10 +747,10 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 									>
 										<path d='M10 15a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-11a1 1 0 0 0 1-1V1a1 1 0 0 0-2 0v2a1 1 0 0 0 1 1Zm0 12a1 1 0 0 0-1 1v2a1 1 0 1 0 2 0v-2a1 1 0 0 0-1-1ZM4.343 5.757a1 1 0 0 0 1.414-1.414L4.343 2.929a1 1 0 0 0-1.414 1.414l1.414 1.414Zm11.314 8.486a1 1 0 0 0-1.414 1.414l1.414 1.414a1 1 0 0 0 1.414-1.414l-1.414-1.414ZM4 10a1 1 0 0 0-1-1H1a1 1 0 0 0 0 2h2a1 1 0 0 0 1-1Zm15-1h-2a1 1 0 1 0 0 2h2a1 1 0 0 0 0-2ZM4.343 14.243l-1.414 1.414a1 1 0 1 0 1.414 1.414l1.414-1.414a1 1 0 0 0-1.414-1.414ZM14.95 6.05a1 1 0 0 0 .707-.293l1.414-1.414a1 1 0 1 0-1.414-1.414l-1.414 1.414a1 1 0 0 0 .707 1.707Z' />
 									</svg>
-									<span className='sr-only'>Toggle dark/light mode</span>
+									<span className='sr-only'>{t('Toggle dark/light mode')}</span>
 								</Button>
 							</TooltipTrigger>
-							<TooltipContent>Toggle dark/light mode</TooltipContent>
+							<TooltipContent>{t('Toggle dark/light mode')}</TooltipContent>
 						</Tooltip>
 						<Tooltip>
 							<TooltipTrigger asChild>
@@ -764,10 +767,10 @@ export default function HTMLAnnotator({ error, id }: HTMLAnnotatorProps) {
 									}}
 								>
 									<CodeIcon strokeWidth={4} className='h-5 w-5' />
-									<span className='sr-only'>Edit HTML</span>
+									<span className='sr-only'>{t('Edit HTML')}</span>
 								</Button>
 							</TooltipTrigger>
-							<TooltipContent>Edit HTML</TooltipContent>
+							<TooltipContent>{t('Edit HTML')}</TooltipContent>
 						</Tooltip>
 					</div>
 				</div>

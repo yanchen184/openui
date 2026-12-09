@@ -1,5 +1,5 @@
-import { GitHubLogoIcon } from '@radix-ui/react-icons'
 import { getSession } from 'api/openui'
+import { LOBBY_URL } from 'company'
 import { Button } from 'components/ui/button'
 import {
 	Dialog,
@@ -11,9 +11,11 @@ import {
 import { useSetAtom } from 'jotai'
 import Cookies from 'js-cookie'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { sessionAtom } from 'state'
 
 export default function Register() {
+	const { t } = useTranslation()
 	const [error, setError] = useState<string | undefined>()
 	const [open, setOpen] = useState(false)
 	const setSessionData = useSetAtom(sessionAtom)
@@ -38,7 +40,7 @@ export default function Register() {
 		restoreSession().catch((error_: unknown) => console.error(error_))
 	}, [setSessionData])
 
-	const title = 'Login'
+	const title = t('Login')
 
 	return (
 		<Dialog
@@ -57,15 +59,13 @@ export default function Register() {
 						</DialogDescription>
 					) : (
 						<DialogDescription>
-							To enforce usage quotas an account is required.
+							{t('Please sign in from the AI tools lobby.')}
 						</DialogDescription>
 					)}
 				</DialogHeader>
 				<div className='items-center'>
 					<Button asChild>
-						<a href='/v1/login'>
-							<GitHubLogoIcon className='mr-2' /> Login with GitHub
-						</a>
+						<a href={LOBBY_URL}>{t('Go to the lobby')}</a>
 					</Button>
 				</div>
 			</DialogContent>

@@ -28,7 +28,6 @@ const router = createBrowserRouter(
 			<Route path='/ai' element={<AI />}>
 				<Route path=':id' element={<AI />} />
 			</Route>
-			<Route path='/ai/shared/:id' element={<AI isShared />} />
 		</>
 	)
 )

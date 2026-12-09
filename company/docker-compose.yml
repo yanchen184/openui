@@ -1,0 +1,38 @@
+# wez 一句話生網頁：只綁 docker0 與本機，區網走統一登入 gateway 的 10.1.1.7:8769。
+# 部署目錄 ~/openui/：本檔放這裡，原始碼 clone 在 ./src。
+name: openui
+
+services:
+  app:
+    build:
+      context: ./src
+      dockerfile: company/Dockerfile
+    image: openui-wez:${IMAGE_TAG:-latest}
+    container_name: openui
+    restart: unless-stopped
+    network_mode: bridge
+    mem_limit: 1g
+    ports:
+      - "172.17.0.1:8769:7878"
+      - "127.0.0.1:8769:7878"
+    volumes:
+      - openui-data:/home/app/.openui
+    environment:
+      OPENUI_HOST: http://10.1.1.7:8769
+      OPENUI_CORS_ORIGINS: http://10.1.1.7:8769
+      OPENUI_SESSION_KEY: ${OPENUI_SESSION_KEY:?請在 .env 設定 OPENUI_SESSION_KEY}
+      OPENAI_API_KEY: unused
+      LITELLM_BASE_URL: http://vllm-5090.wezoomtek.com.tw/v1
+      LITELLM_API_KEY: ${LITELLM_API_KEY:-EMPTY}
+      OPENUI_ALLOWED_PROVIDERS: litellm
+      OPENUI_MODEL_LABELS: '{"cyankiwi/gemma-4-26B-A4B-it-AWQ-4bit":"gemma4 26B"}'
+      OPENUI_CONTEXT_TOKENS: "65536"
+      OPENUI_MAX_OUTPUT_TOKENS: "8192"
+      OPENUI_RATE_LIMITS: 3/60,40/86400
+      OPENUI_MAX_CONCURRENT: "2"
+      OPENUI_GATEWAY_SECRET: ${OPENUI_GATEWAY_SECRET:?請在 .env 設定 OPENUI_GATEWAY_SECRET}
+      OPENUI_DISABLED_ROUTES: /v1/login,/v1/callback,/v1/share,/v1/register,/v1/auth
+      WANDB_MODE: disabled
+
+volumes:
+  openui-data:

@@ -2,7 +2,7 @@ import { convert, createOrRefine, systemPrompt, type Action } from 'api/openai'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'components/ui/tooltip'
 import { useThrottle, useVersion } from 'hooks'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
-import { EXAMPLES } from 'lib/constants'
+import { EXAMPLES } from 'company'
 import { newChapter, parseMarkdown } from 'lib/markdown'
 import { cn, resizeImage } from 'lib/utils'
 import { ArrowUpIcon, ImageIcon, RefreshCwIcon } from 'lucide-react'
@@ -15,6 +15,7 @@ import {
 	useRef,
 	useState
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Form, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
 	ItemWrapper,
@@ -47,6 +48,7 @@ export default function Prompt({
 	imageUploadRef: React.RefObject<HTMLInputElement>
 }) {
 	const currentUI = useContext(CurrentUIContext)
+	const { t } = useTranslation()
 	const params = useParams()
 	const [searchParams, setSearchParams] = useSearchParams()
 
@@ -534,9 +536,9 @@ export default function Prompt({
 					}}
 					placeholder={
 						isEditing
-							? 'Ask for changes to the current UI'
+							? t('Ask for changes to the current UI')
 							: screenshot
-								? 'Describe the screenshot you uploaded (Optional)'
+								? t('Describe the screenshot you uploaded (Optional)')
 								: bufferedExample
 					}
 					ref={queryRef}
@@ -584,7 +586,9 @@ export default function Prompt({
 									</svg>
 								</Button>
 							</TooltipTrigger>
-							<TooltipContent>Select elements in the HTML</TooltipContent>
+							<TooltipContent>
+								{t('Select elements in the HTML')}
+							</TooltipContent>
 						</Tooltip>
 					) : modelSupportsImages ? (
 						<Tooltip>

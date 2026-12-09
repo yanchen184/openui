@@ -1,3 +1,4 @@
+import { FRONTMATTER_SUFFIX, PROMPT_SUFFIX } from 'company'
 import { OpenAI } from 'openai'
 
 function host() {
@@ -29,7 +30,8 @@ interface CreateOptions {
 	action: Action
 }
 
-export const systemPrompt = `🎉 Greetings, TailwindCSS Virtuoso! 🌟
+export const systemPrompt =
+	`🎉 Greetings, TailwindCSS Virtuoso! 🌟
 
 You've mastered the art of frontend design and TailwindCSS! Your mission is to transform detailed descriptions or compelling images into stunning HTML using the versatility of TailwindCSS. Ensure your creations are seamless in both dark and light modes! Your designs should be responsive and adaptable across all devices – be it desktop, tablet, or mobile.
 
@@ -74,7 +76,7 @@ Prefer using these colors when appropriate, for example:
 \`\`\`html
 <img aria-hidden="true" alt="magic-wand" src="/icons/24x24.svg?text=🪄" />
 \`\`\`
-`
+` + PROMPT_SUFFIX
 
 const GPT4_MAX_TOKENS = 4096
 
@@ -93,7 +95,7 @@ name: Fancy Button
 emoji: 🎉
 ---
 
-<button class="bg-blue-500 text-white p-2 rounded-lg">Click me</button>\n\n`
+<button class="bg-blue-500 text-white p-2 rounded-lg">Click me</button>\n\n${FRONTMATTER_SUFFIX}`
 	}
 	const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
 		{
