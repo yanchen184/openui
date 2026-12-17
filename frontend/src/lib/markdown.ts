@@ -6,6 +6,7 @@ import { escapeHTML } from './html'
 interface ParsedMarkdown {
 	name?: string
 	emoji?: string
+	slug?: string
 	html?: string
 }
 
@@ -52,6 +53,7 @@ export function parseMarkdown(
 	const header = markdown.slice(0, 1000)
 	const name = header.split('\n').find(l => l.trim().startsWith('name: '))
 	const emoji = header.split('\n').find(l => l.trim().startsWith('emoji: '))
+	const slug = header.split('\n').find(l => l.trim().startsWith('slug: '))
 	// Mixtral sometimes started itself with ```yaml
 	// We remove double newlines to ensure html is captured as a single block
 	let cleanMarkdown = markdown.replace('```yaml\n', '').replaceAll('\n\n', '\n')
@@ -60,6 +62,9 @@ export function parseMarkdown(
 	cleanMarkdown = cleanMarkdown.replace(/^(<\/div>|<\/script>)\n/m, '$1\n\n')
 	if (name) {
 		result.name = name.replace(/\s*name: /, '')
+	}
+	if (slug) {
+		result.slug = slug.replace(/\s*slug: /, '').trim()
 	}
 	if (emoji) {
 		result.emoji = emoji.replace(/\s*emoji: /, '')

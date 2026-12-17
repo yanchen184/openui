@@ -23,13 +23,14 @@ wez 內網版「wez 一句話生網頁」：只接內網 vLLM，經 AI 工具大
 | 登入 | 請求帶的 `X-Gateway-Secret` 與 `OPENUI_GATEWAY_SECRET` 相符時，才採用 `X-Forwarded-User`、`X-Forwarded-Email`、`X-Real-IP` 建 session 與限頻；不符或未設定就忽略這些 header；GitHub 登入、分享等路由由 `OPENUI_DISABLED_ROUTES` 關閉 | `server.get_session`、`company.route_disabled` |
 | 介面 | 預設繁體中文，補 zh-TW 字串；移除 GitHub、W&B 等外部連結；標題、favicon 換成公司版 | `frontend/src/company/`、`frontend/src/lib/i18n.ts`、`frontend/index.html` |
 | 提示詞 | 系統提示詞加「網頁上的文字預設用繁體中文」 | `frontend/src/company/index.ts` |
+| 發佈 | 工具列「發佈到站台代管」：`/v1/publish` 以 gateway 帶來的身分加 `X-Publish-Secret` 代送到 wez-html 的 `/api/publish`，別人的站回 403、自己的站覆蓋更新；`/openui/*.svg` 佔位圖示發佈前轉成 data URI；每人限頻 `OPENUI_PUBLISH_RATE_LIMITS`（預設 `10/60`）。`OPENUI_WEZHTML_URL` 與 `OPENUI_WEZHTML_PUBLISH_SECRET` 都設才開放，否則回 503 | `backend/openui/publish.py`、`frontend/src/components/PublishDialog.tsx` |
 | 部署 | 公司版 Dockerfile 與 compose（只綁 172.17.0.1 與 127.0.0.1，記憶體上限 1g） | `company/` |
 
 未設定上述環境變數時維持上游行為。
 
 部署（wez `~/openui/`，原始碼在 `./src`）：
 
-1. `cp src/company/docker-compose.yml ./docker-compose.yml`，在 `.env` 設 `OPENUI_SESSION_KEY`、`OPENUI_GATEWAY_SECRET`、`IMAGE_TAG`；gateway 的 server 區塊用 `proxy_set_header X-Gateway-Secret` 帶同一個值
+1. `cp src/company/docker-compose.yml ./docker-compose.yml`，在 `.env` 設 `OPENUI_SESSION_KEY`、`OPENUI_GATEWAY_SECRET`、`OPENUI_WEZHTML_PUBLISH_SECRET`、`IMAGE_TAG`；gateway 的 server 區塊用 `proxy_set_header X-Gateway-Secret` 帶同一個值；`OPENUI_WEZHTML_PUBLISH_SECRET` 與 wez-html 的 `WEZHTML_PUBLISH_SECRET` 設同一個值
 2. `docker compose build && docker compose up -d`
 
 ## Overview

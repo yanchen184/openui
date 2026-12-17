@@ -53,5 +53,44 @@ export const zhTW: Record<string, string> = {
 	'Edit HTML': '編輯 HTML',
 	Login: '請重新登入',
 	'Please sign in from the AI tools lobby.': '請回 AI 工具大廳登入後再開啟。',
-	'Go to the lobby': '前往 AI 工具大廳'
+	'Go to the lobby': '前往 AI 工具大廳',
+	'Publish to site hosting': '發佈到站台代管',
+	Published: '已發佈',
+	Updated: '已更新',
+	'Update site': '更新站台',
+	'Update published site': '更新',
+	'Checking…': '檢查中…',
+	'Use lowercase letters, numbers and hyphens, up to 40':
+		'只能用小寫英文、數字、連字號，最多 40 字',
+	'Taken by {{owner}}, pick another name': '已被 {{owner}} 使用，請換一個',
+	'This is your site, publishing will update it': '這是你的站，發佈會更新它',
+	Available: '可以使用',
+	'Anyone on the intranet can open the URL. You can edit or delete it later in site hosting.':
+		'發佈後內網同事打開網址就看得到，之後可在站台代管修改或刪除。',
+	'Site name (URL)': '站名（網址）',
+	'Project name (shown in the list)': '專案名稱（列表顯示用）',
+	Publisher: '發佈者',
+	'Signed-in identity': '依登入身分',
+	Cancel: '取消',
+	Publish: '發佈',
+	'Publishing…': '發佈中…',
+	'Version {{version}} is live. Share the URL with colleagues.':
+		'版本 {{version}} 已上線，把網址分享給同事就能看。',
+	Copied: '已複製',
+	Open: '開啟',
+	'Manage in site hosting →': '到站台代管管理 →',
+	'Rename, edit online or delete it in site hosting. After regenerating here you can update the same site.':
+		'改名、線上編輯、刪除都在站台代管；這裡重新生成後可以再更新同一站。',
+	Done: '完成',
+	'Update {{site}}': '更新 {{site}}',
+	'The URL stays the same; viewers just reload to see the new version.':
+		'網址不變，同事重新整理就會看到新版本。',
+	Live: '線上',
+	'Current page': '目前頁面',
+	'Update the same site': '更新原站',
+	'Publish as a new site': '發佈成另一個新站',
+	'Back to naming; the original site stays': '回到取名步驟，原站保留',
+	'Only the publisher can update. If the name now belongs to someone else, you will be asked to pick a new one.':
+		'只有發佈者本人能更新；如果站名已屬於別人，會請你換一個。',
+	Next: '下一步'
 }

@@ -17,7 +17,6 @@ from fastapi.exceptions import RequestValidationError
 from fastapi_sso.sso.github import GithubSSO
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime, timedelta
-import html
 import uuid
 import uvicorn
 import contextlib
@@ -40,6 +39,8 @@ from .util import storage
 from .util import get_git_user_email
 from . import config
 from . import company
+from .placeholder import placeholder_svg
+from .publish import router as publish_router
 from pydantic import ValidationError
 from multiprocessing import Queue
 from openai import AsyncOpenAI, APIStatusError, AsyncStream
@@ -575,28 +576,8 @@ async def delete_session(
 
 @router.get("/openui/{name}.svg", tags=["openui/svg"])
 async def render_svg(name, text: Optional[str] = None):
-    dims = name.split("x")
-    if len(dims) == 2:
-        width, height = [int(d) for d in dims]
-    elif name.isdigit():
-        width, height = int(name), int(name)
-    else:
-        width, height = 24, 24
-    if text:
-        escaped_emoji = html.escape("ℹ️")
-        if len(text) <= 2:
-            escaped_emoji = html.escape(text)
-        svg_content = f"""<svg width="{width}" height="{height}" xmlns="http://www.w3.org/2000/svg">
-            <text x="50%" y="50%" font-size="{int(width * 0.9)}" text-anchor="middle" alignment-baseline="central">{escaped_emoji}</text>
-        </svg>
-        """
-        return Response(
-            content=svg_content,
-            media_type="image/svg+xml",
-            headers=company.PUBLIC_ASSET_HEADERS,
-        )
-    return FileResponse(
-        Path(__file__).parent / "assets" / "question.svg",
+    return Response(
+        content=placeholder_svg(name, text),
         media_type="image/svg+xml",
         headers=company.PUBLIC_ASSET_HEADERS,
     )
@@ -621,6 +602,7 @@ async def block_disabled_routes(request: Request, call_next):
 
 
 app.include_router(router)
+app.include_router(publish_router)
 app.mount(
     "/assets",
     StaticFiles(directory=Path(__file__).parent / "dist" / "assets", html=True),

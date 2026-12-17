@@ -51,6 +51,10 @@ RATE_LIMITS = _parse_limits(os.getenv("OPENUI_RATE_LIMITS"))
 MAX_CONCURRENT = int(os.getenv("OPENUI_MAX_CONCURRENT", "0"))
 # gateway 每個請求都帶 X-Gateway-Secret；比對相符才信任它帶的身分與 IP header。
 GATEWAY_SECRET = os.getenv("OPENUI_GATEWAY_SECRET", "")
+# 發佈到 wez-html 站台代管：兩個都設才開放 /v1/publish。
+WEZHTML_URL = os.getenv("OPENUI_WEZHTML_URL", "").rstrip("/")
+WEZHTML_PUBLISH_SECRET = os.getenv("OPENUI_WEZHTML_PUBLISH_SECRET", "")
+PUBLISH_RATE_LIMITS = _parse_limits(os.getenv("OPENUI_PUBLISH_RATE_LIMITS", "10/60"))
 DISABLED_ROUTES = tuple(
     p.strip() for p in os.getenv("OPENUI_DISABLED_ROUTES", "").split(",") if p.strip()
 )
@@ -206,4 +210,5 @@ def release_after(response: Response, release: Callable[[], None]) -> Response:
 
 
 rate_limiter = RateLimiter(RATE_LIMITS)
+publish_rate_limiter = RateLimiter(PUBLISH_RATE_LIMITS)
 concurrency_gate = ConcurrencyGate(MAX_CONCURRENT)

@@ -2,6 +2,7 @@ import { atom, useAtom } from 'jotai'
 import { atomFamily } from 'jotai/utils'
 import { parseHTML, type HTMLAndJS } from 'lib/html'
 import { parseMarkdown } from 'lib/markdown'
+import type { PublishedInfo } from 'lib/publish'
 
 export type Framework =
 	| 'angular'
@@ -35,6 +36,8 @@ export interface HistoryItem {
 	prompts?: string[]
 	emoji?: string
 	name?: string
+	slug?: string
+	published?: PublishedInfo
 	markdown?: string
 	// TODO: Deprecate
 	react?: string
