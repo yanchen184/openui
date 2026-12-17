@@ -1,6 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from openai.types import Model
+
 from openui import company
 from openui.server import app
 
@@ -112,3 +114,41 @@ def test_placeholder_icons_load_in_sandboxed_preview():
         response = client.get(path, headers={"Origin": "null"})
         assert response.status_code == 200, path
         assert response.headers.get("access-control-allow-origin") == "*", path
+
+
+def test_health_ok_when_allowed_provider_lists_models(monkeypatch):
+    from openui import server
+
+    async def litellm_models():
+        return [Model(id="cyankiwi/gemma", object="model", created=0, owned_by="vllm")]
+
+    monkeypatch.setattr(server, "get_litellm_models", litellm_models)
+    response = client.get("/v1/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "models": 1}
+
+
+def test_health_503_when_no_model_reachable(monkeypatch):
+    from openui import server
+
+    async def none():
+        return []
+
+    monkeypatch.setattr(server, "get_litellm_models", none)
+    response = client.get("/v1/health")
+    assert response.status_code == 503
+    assert response.json() == {"status": "error", "models": 0}
+
+
+def test_health_ignores_disallowed_providers(monkeypatch):
+    from openui import server
+
+    async def boom():
+        raise AssertionError("disallowed provider must not be queried")
+
+    async def none():
+        return []
+
+    monkeypatch.setattr(server, "get_openai_models", boom)
+    monkeypatch.setattr(server, "get_litellm_models", none)
+    assert client.get("/v1/health").status_code == 503

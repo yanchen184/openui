@@ -484,6 +484,16 @@ async def models():
     }
 
 
+@router.get("/v1/health", tags="openui/health")
+async def health(response: Response):
+    """只回狀態：允許的供應商列得出至少一個模型才算正常，不送生成請求。"""
+    listed = (await models())["models"]
+    count = sum(len(items) for items in listed.values())
+    if count == 0:
+        response.status_code = 503
+    return {"status": "ok" if count else "error", "models": count}
+
+
 @router.get(
     "/v1/session",
     tags=["openui/session"],
