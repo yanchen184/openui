@@ -1,6 +1,7 @@
 import { CounterClockwiseClockIcon, DownloadIcon } from '@radix-ui/react-icons'
 import { getShare } from 'api/openui'
 import HTMLAnnotator from 'components/HtmlAnnotator'
+import PublishDialog from 'components/PublishDialog'
 import Prompt from 'components/Prompt'
 import {
 	HoverCard,
@@ -11,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from 'components/ui/tooltip'
 import { useVersion } from 'hooks'
 import { useAtom, useAtomValue, useSetAtom } from 'jotai'
 import { wrappedCode } from 'lib/html'
+import { publishState } from 'lib/publish'
 import { themes } from 'lib/themes'
 import {
 	cn,
@@ -18,7 +20,7 @@ import {
 	mimeTypeAndExtension,
 	resizeImage
 } from 'lib/utils'
-import { CircleUser, ImageIcon } from 'lucide-react'
+import { Check, CircleUser, ImageIcon, Upload } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
@@ -32,8 +34,10 @@ import {
 	modelSupportsImagesAtom,
 	screenshotAtom,
 	selectedFrameworkAtom,
+	sessionAtom,
 	uiStateAtom,
-	uiThemeAtom
+	uiThemeAtom,
+	useSaveHistory
 } from 'state'
 import { CurrentUIProvider } from './CurrentUiContext'
 import { Button } from './ui/button'
@@ -61,6 +65,20 @@ export default function Chat({ isShared = false }: { isShared: boolean }) {
 	const uiTheme = useAtomValue(uiThemeAtom)
 	const theme = themes.find(th => th.name === uiTheme)
 	const [versionIdx] = useVersion(item)
+	const session = useAtomValue(sessionAtom)
+	const saveHistory = useSaveHistory()
+	const [publishOpen, setPublishOpen] = useState(false)
+	const currentVersion = item.version(versionIdx)
+	const published = rawItem.published
+	const publishStatus = publishState(published, currentVersion)
+	const publishLabels: Record<typeof publishStatus, string> = {
+		none: t('Publish to site hosting'),
+		published: `${t('Published')} · ${published?.site ?? ''}`,
+		outdated: t('Update site')
+	}
+	const publishLabel = publishLabels[publishStatus]
+	const canPublish =
+		!isShared && !uiState.rendering && Boolean(item.pureHTML(versionIdx))
 	const deleteImage = useSetAtom(imageDB.delete)
 	const newImage = useAtomValue(imageDB.item(`image-new-0`))
 	const [image, setImage] = useAtom(imageDB.item(`image-${id}-${versionIdx}`))
@@ -267,7 +285,30 @@ export default function Chat({ isShared = false }: { isShared: boolean }) {
 									</HoverCardContent>
 								</HoverCard>
 							</div>
-							<div className='flex justify-end'>
+							<div className='flex items-center justify-end'>
+								{!isShared && (
+									<Button
+										variant={
+											publishStatus === 'outdated' ? 'default' : 'outline'
+										}
+										size='sm'
+										className='mr-2 gap-1.5'
+										disabled={!canPublish}
+										data-testid='publish-button'
+										aria-label={publishLabel}
+										title={publishLabel}
+										onClick={() => setPublishOpen(true)}
+									>
+										{publishStatus === 'published' ? (
+											<Check className='h-4 w-4' />
+										) : (
+											<Upload className='h-4 w-4' />
+										)}
+										<span className='hidden max-w-[10rem] truncate sm:inline'>
+											{publishLabel}
+										</span>
+									</Button>
+								)}
 								<Tooltip>
 									<TooltipTrigger asChild>
 										<Button
@@ -318,6 +359,28 @@ export default function Chat({ isShared = false }: { isShared: boolean }) {
 					</div>
 				)}
 				<Prompt isEditing={isEditing} imageUploadRef={imageUploadRef} />
+				{!isShared && (
+					<PublishDialog
+						open={publishOpen}
+						onOpenChange={setPublishOpen}
+						published={published}
+						slug={rawItem.slug}
+						projectName={item.name}
+						username={session?.username}
+						version={currentVersion}
+						buildHTML={() =>
+							wrappedCode(
+								item.pureHTML(versionIdx) ?? '',
+								'html',
+								theme ?? themes[0]
+							)
+						}
+						onPublished={info => {
+							setRawItem(it => ({ ...it, published: info }))
+							saveHistory()
+						}}
+					/>
+				)}
 			</div>
 		</CurrentUIProvider>
 	)

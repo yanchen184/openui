@@ -219,3 +219,77 @@ export async function auth(username: string): Promise<boolean> {
 	await post(username, creds as PublicKeyCredential)
 	return true
 }
+
+export type SiteStatus = 'free' | 'mine' | 'taken'
+
+export interface SiteCheck {
+	status: SiteStatus
+	site: string
+	owner: string
+}
+
+export interface PublishResult {
+	site: string
+	url: string
+	uploader: string
+	updated: boolean
+}
+
+export class PublishError extends Error {
+	public readonly status: number
+
+	public readonly owner?: string
+
+	public constructor(message: string, status: number, owner?: string) {
+		super(message)
+		this.status = status
+		this.owner = owner
+	}
+}
+
+async function publishFailure(r: Response): Promise<PublishError> {
+	try {
+		const body = (await r.json()) as Partial<ErrorBody> & { owner?: string }
+		return new PublishError(
+			body.error?.message ?? `HTTP ${r.status}`,
+			r.status,
+			body.owner
+		)
+	} catch {
+		return new PublishError(`HTTP ${r.status}`, r.status)
+	}
+}
+
+export async function checkSite(
+	site: string,
+	signal?: AbortSignal
+): Promise<SiteCheck> {
+	const r = await fetch(
+		`${API_HOST}/publish/check?site=${encodeURIComponent(site)}`,
+		{ signal }
+	)
+	if (!r.ok) {
+		throw await publishFailure(r)
+	}
+	return (await r.json()) as SiteCheck
+}
+
+export async function publishPage(request: {
+	site: string
+	projectName: string
+	html: string
+}): Promise<PublishResult> {
+	const r = await fetch(`${API_HOST}/publish`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({
+			site: request.site,
+			project_name: request.projectName,
+			html: request.html
+		})
+	})
+	if (!r.ok) {
+		throw await publishFailure(r)
+	}
+	return (await r.json()) as PublishResult
+}
